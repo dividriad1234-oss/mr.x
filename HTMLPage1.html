@@ -1,0 +1,984 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستر اكس | MR. X — أزياء رجالية فاخرة 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #030712;
+      --bg-elevated: rgba(8, 17, 36, 0.82);
+      --card: rgba(11, 22, 46, 0.78);
+      --sky: #00d8ff;
+      --sky-soft: rgba(0, 216, 255, 0.16);
+      --sky-glow: 0 0 28px rgba(0, 216, 255, 0.45);
+      --text: #f3f9ff;
+      --muted: #8fa6c4;
+      --border: rgba(0, 216, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: auto;
+    }
+
+    /* شاشة البداية السينمائية */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #081c3a 0%, #030712 75%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+
+    #preloader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-x {
+      font-size: clamp(3.5rem, 9vw, 6.5rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--sky);
+      text-shadow: 0 0 35px rgba(0, 216, 255, 0.75);
+      animation: pulseX 1.6s infinite ease-in-out;
+    }
+
+    .loader-bar-wrap {
+      width: min(320px, 80vw);
+      height: 4px;
+      background: rgba(0, 216, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 22px;
+    }
+
+    .loader-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0088ff, var(--sky));
+      box-shadow: var(--sky-glow);
+      transition: width 0.2s ease;
+    }
+
+    .loader-percent {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    @keyframes pulseX {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* الهيدر */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      background: rgba(3, 7, 18, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.35rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand span {
+      color: var(--sky);
+      text-shadow: 0 0 18px rgba(0, 216, 255, 0.6);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: color 0.25s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--sky);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--sky);
+      box-shadow: var(--sky-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00a8ff, var(--sky));
+      color: #03101e;
+      border: none;
+      font-weight: 800;
+    }
+
+    /* المحتوى الرئيسي */
+    main {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    main section,
+    main footer,
+    .modal-backdrop,
+    .drawer-backdrop {
+      pointer-events: auto;
+    }
+
+    .hero {
+      max-width: 1240px;
+      margin: 0 auto;
+      min-height: 82vh;
+      padding: 64px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--sky-soft);
+      border: 1px solid var(--border);
+      color: var(--sky);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 6vw, 4.4rem);
+      line-height: 1.15;
+      font-weight: 900;
+      max-width: 780px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 span {
+      color: var(--sky);
+      text-shadow: 0 0 32px rgba(0, 216, 255, 0.55);
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.8;
+      max-width: 600px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* أدوات الاستوديو 3D */
+    .studio-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 35;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(5, 13, 28, 0.86);
+      backdrop-filter: blur(14px);
+      padding: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .studio-dock button {
+      font-family: 'Cairo', sans-serif;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .studio-dock button.active,
+    .studio-dock button:hover {
+      border-color: var(--sky);
+      color: var(--sky);
+      background: var(--sky-soft);
+    }
+
+    /* الكتالوج */
+    .section {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 64px 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-weight: 900;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      font-family: 'Cairo', sans-serif;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: var(--sky-soft);
+      color: var(--sky);
+      border-color: var(--sky);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: var(--sky);
+      box-shadow: 0 18px 40px rgba(0, 216, 255, 0.16);
+    }
+
+    .card-img-wrap {
+      position: relative;
+      height: 310px;
+      overflow: hidden;
+      background: #061024;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s ease;
+    }
+
+    .card:hover .card-img-wrap img {
+      transform: scale(1.06);
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    .card-cat {
+      font-size: 0.78rem;
+      color: var(--sky);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .price {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--sky);
+    }
+
+    /* السلة والنافذة المنبثقة */
+    .drawer-backdrop,
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 15, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .drawer-backdrop.open,
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: min(410px, 95vw);
+      background: #071226;
+      border-right: 1px solid var(--border);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 90;
+    }
+
+    .drawer-items {
+      flex: 1;
+      overflow-y: auto;
+      margin: 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    .modal-card {
+      width: min(520px, 95vw);
+      background: #071226;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+    }
+
+    .sizes {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0 20px;
+    }
+
+    .size-btn {
+      font-family: 'Cairo', sans-serif;
+      width: 44px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .size-btn.active {
+      background: var(--sky);
+      color: #03101e;
+      border-color: var(--sky);
+    }
+
+    /* الفوتر وخانة RUSSIA DEV */
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(4, 10, 24, 0.9);
+      padding: 40px 20px 90px;
+    }
+
+    .footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .russia-dev-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(0, 216, 255, 0.16), rgba(8, 24, 54, 0.92));
+      border: 1px solid rgba(0, 216, 255, 0.5);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 0 28px rgba(0, 216, 255, 0.25);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      cursor: pointer;
+    }
+
+    .russia-dev-box:hover {
+      transform: translateY(-3px);
+      border-color: var(--sky);
+      box-shadow: 0 0 38px rgba(0, 216, 255, 0.5);
+    }
+
+    .russia-dev-badge {
+      background: var(--sky);
+      color: #03101e;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 900;
+    }
+
+    input.promo-input {
+      font-family: 'Cairo', sans-serif;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="preloader">
+    <div class="loader-x">MR. X</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar" id="loaderBar"></div>
+    </div>
+    <div class="loader-percent" id="loaderPercent">0%</div>
+  </div>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <header>
+    <div class="nav">
+      <a href="#top" class="brand">مستر اكس <span>| MR. X</span></a>
+      <nav class="nav-links">
+        <a href="#top">البداية</a>
+        <a href="#catalog">التشكيلة</a>
+        <a href="#russia-dev-section">RUSSIA DEV</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn" id="warpBtn">وضع الانطلاق Warp</button>
+        <button class="btn btn-primary" id="openCartBtn">السلة (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="tag">إصدار ثلاثي الأبعاد • أزياء رجالية فاخرة</div>
+      <h1>حضور طاغٍ بتصميم <span>مستر اكس</span> السماوي</h1>
+      <p>
+        تشكيلة مختارة من البدلات الرسمية، الجواكيت الجلدية، المعاطف، والستريت وير بخامات فاخرة وتفاصيل حادة تمنحك حضوراً استثنائياً في كل مناسبة.
+      </p>
+      <div class="hero-cta">
+        <a href="#catalog" class="btn btn-primary">استكشف التشكيلة</a>
+        <button class="btn" id="studioBtn">وضع الاستوديو 3D</button>
+      </div>
+    </section>
+
+    <section class="section" id="catalog">
+      <div class="section-header">
+        <h2>أحدث القطع الرجالية</h2>
+        <div class="filters" id="filters">
+          <button class="filter-btn active" data-cat="all">الكل</button>
+          <button class="filter-btn" data-cat="streetwear">ستريت وير</button>
+          <button class="filter-btn" data-cat="outerwear">جواكيت ومعاطف</button>
+          <button class="filter-btn" data-cat="formal">بدلات</button>
+        </div>
+      </div>
+      <div class="grid" id="productsGrid"></div>
+    </section>
+
+    <footer id="russia-dev-section">
+      <div class="footer-inner">
+        <div>
+          <h3>MR. X — مستر اكس</h3>
+          <p style="color: var(--muted); font-size: 0.92rem; margin-top: 6px;">
+            تصميم وتجربة تسوق تفاعلية ثلاثية الأبعاد.
+          </p>
+        </div>
+
+        <!-- خانة RUSSIA DEV المستقلة -->
+        <div>
+          <button
+            type="button"
+            class="russia-dev-box"
+            id="russiaDevTrigger"
+            onclick="openRussiaDev()"
+            title="فتح موقع RUSSIA DEV الأساسي"
+          >
+            <span class="russia-dev-badge">DEV</span>
+            <span>RUSSIA DEV</span>
+            <span>↗</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- شريط التحكم بالمشهد 3D -->
+  <div class="studio-dock">
+    <button data-light="ice" class="active">إضاءة سماوية</button>
+    <button data-light="cobalt">أزرق كوبالت</button>
+    <button data-light="frost">ثلجي بلاتيني</button>
+  </div>
+
+  <!-- نافذة اختيار المقاس -->
+  <div class="modal-backdrop" id="sizeModal">
+    <div class="modal-card">
+      <h3 id="modalProductName"></h3>
+      <p id="modalProductPrice" style="color: var(--sky); font-weight: 800; margin-top: 6px;"></p>
+      <div class="sizes" id="sizeOptions">
+        <button type="button" class="size-btn" data-size="S">S</button>
+        <button type="button" class="size-btn active" data-size="M">M</button>
+        <button type="button" class="size-btn" data-size="L">L</button>
+        <button type="button" class="size-btn" data-size="XL">XL</button>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn btn-primary" id="confirmAddCart" style="flex: 1;">إضافة للسلة</button>
+        <button type="button" class="btn" id="closeSizeModal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- سلة التسوق -->
+  <div class="drawer-backdrop" id="cartBackdrop">
+    <aside class="drawer" onclick="event.stopPropagation()">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>حقيبة التسوق</h3>
+          <button type="button" class="btn" id="closeCartBtn">✕</button>
+        </div>
+        <div class="drawer-items" id="cartItems"></div>
+      </div>
+      <div>
+        <input type="text" class="promo-input" id="promoInput" placeholder="كود الخصم (جرب: MRX20)" />
+        <button type="button" class="btn" id="applyPromoBtn" style="width: 100%; margin-bottom: 12px;">تطبيق الكود</button>
+        <div style="display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 14px;">
+          <span>الإجمالي:</span>
+          <span id="cartTotal" style="color: var(--sky);">$0</span>
+        </div>
+        <button type="button" class="btn btn-primary" id="whatsappCheckout" style="width: 100%;">إتمام الطلب عبر واتساب</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const RUSSIA_DEV_URL = 'https://dividriad.vercel.app/';
+
+    function openRussiaDev() {
+      try {
+        if (window.top && window.top !== window) {
+          window.top.open(RUSSIA_DEV_URL, '_blank', 'noopener,noreferrer');
+          return;
+        }
+      } catch (_) {}
+      window.open(RUSSIA_DEV_URL, '_blank', 'noopener,noreferrer') || (window.location.href = RUSSIA_DEV_URL);
+    }
+
+    // شاشة التحميل
+    const preloader = document.getElementById('preloader');
+    const loaderBar = document.getElementById('loaderBar');
+    const loaderPercent = document.getElementById('loaderPercent');
+    let progress = 0;
+    const loaderTimer = setInterval(() => {
+      progress += Math.floor(Math.random() * 18) + 8;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(loaderTimer);
+        setTimeout(() => preloader.classList.add('hidden'), 250);
+      }
+      loaderBar.style.width = progress + '%';
+      loaderPercent.textContent = progress + '%';
+    }, 90);
+
+    // المنتجات
+    const products = [
+      {
+        id: 1,
+        name: 'هودي مستر اكس ستريت وير أسود',
+        category: 'streetwear',
+        price: 120,
+        image: 'https://users-photos.b-cdn.net/164216/media/asset/burak-cayci-photography-126-682x1024.jpg?width=1080'
+      },
+      {
+        id: 2,
+        name: 'بدلة رسمية داكنة ثلاثية القطع',
+        category: 'formal',
+        price: 340,
+        image: 'https://media.istockphoto.com/id/610862996/photo/one.jpg?s=612x612&w=0&k=20&c=DmY6MD6o452LtqLu25gaoRMgHMOWexektKJHP0XCpQQ='
+      },
+      {
+        id: 3,
+        name: 'جاكيت جلد فاخر أسود',
+        category: 'outerwear',
+        price: 260,
+        image: 'https://img.magnific.com/premium-photo/man-black-leather-jacket-fashion-modern-style-luxury-dark-background_163305-202204.jpg'
+      },
+      {
+        id: 4,
+        name: 'معطف طويل كلاسيكي أسود',
+        category: 'outerwear',
+        price: 295,
+        image: 'https://www.studiosuits.com/cdn/shop/files/thomasshelbypeakyblinderstheimmortalmanovercoat_2.jpg?v=1775724982'
+      }
+    ];
+
+    const grid = document.getElementById('productsGrid');
+    let currentCategory = 'all';
+
+    function renderProducts() {
+      const filtered = currentCategory === 'all'
+        ? products
+        : products.filter((p) => p.category === currentCategory);
+
+      grid.innerHTML = filtered.map((p) => `
+        <article class="card" onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)">
+          <div class="card-img-wrap">
+            <img src="${p.image}" alt="${p.name}" loading="lazy" />
+          </div>
+          <div class="card-body">
+            <div class="card-cat">${p.category.toUpperCase()}</div>
+            <div class="card-title">${p.name}</div>
+            <div class="card-footer">
+              <span class="price">$${p.price}</span>
+              <button type="button" class="btn btn-primary" onclick="openSizeModal(${p.id})">اختيار المقاس</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function tiltCard(e, el) {
+      const rect = el.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      el.style.transform = `perspective(800px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg)`;
+    }
+
+    function resetTilt(el) {
+      el.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg)';
+    }
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = btn.dataset.cat;
+        renderProducts();
+      });
+    });
+
+    renderProducts();
+
+    // اختيار المقاس والسلة
+    let selectedProduct = null;
+    let selectedSize = 'M';
+    let cart = [];
+    let discountRate = 0;
+
+    const sizeModal = document.getElementById('sizeModal');
+    window.openSizeModal = (id) => {
+      selectedProduct = products.find((p) => p.id === id);
+      selectedSize = 'M';
+      document.getElementById('modalProductName').textContent = selectedProduct.name;
+      document.getElementById('modalProductPrice').textContent = `$${selectedProduct.price}`;
+      document.querySelectorAll('.size-btn').forEach((b) => b.classList.toggle('active', b.dataset.size === 'M'));
+      sizeModal.classList.add('open');
+    };
+
+    document.querySelectorAll('.size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedSize = btn.dataset.size;
+      });
+    });
+
+    document.getElementById('closeSizeModal').addEventListener('click', () => sizeModal.classList.remove('open'));
+
+    document.getElementById('confirmAddCart').addEventListener('click', () => {
+      if (!selectedProduct) return;
+      cart.push({ ...selectedProduct, size: selectedSize });
+      sizeModal.classList.remove('open');
+      updateCartUI();
+    });
+
+    const cartBackdrop = document.getElementById('cartBackdrop');
+    document.getElementById('openCartBtn').addEventListener('click', () => cartBackdrop.classList.add('open'));
+    document.getElementById('closeCartBtn').addEventListener('click', () => cartBackdrop.classList.remove('open'));
+    cartBackdrop.addEventListener('click', () => cartBackdrop.classList.remove('open'));
+
+    document.getElementById('applyPromoBtn').addEventListener('click', () => {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      discountRate = code === 'MRX20' ? 0.2 : 0;
+      updateCartUI();
+    });
+
+    function updateCartUI() {
+      document.getElementById('cartCount').textContent = cart.length;
+      const itemsEl = document.getElementById('cartItems');
+      if (!cart.length) {
+        itemsEl.innerHTML = '<p style="color: var(--muted);">السلة فارغة حالياً.</p>';
+      } else {
+        itemsEl.innerHTML = cart.map((item, idx) => `
+          <div class="cart-item">
+            <div>
+              <div style="font-weight: 800; font-size: 0.92rem;">${item.name}</div>
+              <div style="color: var(--muted); font-size: 0.8rem;">المقاس: ${item.size} — $${item.price}</div>
+            </div>
+            <button type="button" class="btn" onclick="removeItem(${idx})">حذف</button>
+          </div>
+        `).join('');
+      }
+      const subtotal = cart.reduce((sum, item) => sum + item.price, 0);
+      const finalTotal = (subtotal * (1 - discountRate)).toFixed(0);
+      document.getElementById('cartTotal').textContent = `$${finalTotal}`;
+    }
+
+    window.removeItem = (idx) => {
+      cart.splice(idx, 1);
+      updateCartUI();
+    };
+
+    document.getElementById('whatsappCheckout').addEventListener('click', () => {
+      if (!cart.length) return;
+      const lines = cart.map((i) => `- ${i.name} (مقاس ${i.size}) - $${i.price}`).join('%0A');
+      const total = document.getElementById('cartTotal').textContent;
+      window.open(`https://wa.me/?text=${encodeURIComponent('طلب جديد من متجر مستر اكس MR. X:')}%0A${lines}%0Aالإجمالي: ${total}`, '_blank');
+    });
+
+    updateCartUI();
+
+    // مشهد Three.js السماوي ثلاثي الأبعاد
+    const canvas = document.getElementById('bg-canvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 8;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const ambientLight = new THREE.AmbientLight(0x00d8ff, 0.8);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0x00d8ff, 2.2, 40);
+    pointLight.position.set(5, 5, 8);
+    scene.add(pointLight);
+
+    // مجسم X متقاطع وحلقة مدارية
+    const emblemGroup = new THREE.Group();
+    const barGeo = new THREE.BoxGeometry(0.65, 3.6, 0.65);
+    const barMat = new THREE.MeshStandardMaterial({
+      color: 0x00d8ff,
+      metalness: 0.75,
+      roughness: 0.2,
+      emissive: 0x005b8f,
+      emissiveIntensity: 0.45
+    });
+
+    const barA = new THREE.Mesh(barGeo, barMat);
+    barA.rotation.z = Math.PI / 4;
+    const barB = new THREE.Mesh(barGeo, barMat);
+    barB.rotation.z = -Math.PI / 4;
+
+    const ringGeo = new THREE.TorusGeometry(2.6, 0.04, 16, 100);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x67e8ff });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+
+    emblemGroup.add(barA, barB, ring);
+    emblemGroup.position.set(2.4, 0.2, 0);
+    scene.add(emblemGroup);
+
+    // جزيئات سماوية
+    const particleCount = 1800;
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i += 3) {
+      positions[i] = (Math.random() - 0.5) * 28;
+      positions[i + 1] = (Math.random() - 0.5) * 18;
+      positions[i + 2] = (Math.random() - 0.5) * 20;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({ color: 0x00d8ff, size: 0.06, transparent: true, opacity: 0.75 });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+
+    let warpActive = false;
+    let studioMode = false;
+    let mouseX = 0;
+    let mouseY = 0;
+
+    document.getElementById('warpBtn').addEventListener('click', () => {
+      warpActive = !warpActive;
+    });
+
+    document.getElementById('studioBtn').addEventListener('click', () => {
+      studioMode = !studioMode;
+      emblemGroup.position.x = studioMode ? 0 : (window.innerWidth > 768 ? 2.4 : 0);
+    });
+
+    document.querySelectorAll('.studio-dock button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.studio-dock button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.light;
+        const hex = mode === 'cobalt' ? 0x2563eb : mode === 'frost' ? 0xdbeafe : 0x00d8ff;
+        barMat.color.setHex(hex);
+        pointLight.color.setHex(hex);
+        particleMat.color.setHex(hex);
+      });
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (!studioMode) {
+        emblemGroup.position.x = window.innerWidth > 768 ? 2.4 : 0;
+      }
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const speed = warpActive ? 0.045 : 0.01;
+      emblemGroup.rotation.y += speed;
+      emblemGroup.rotation.x += speed * 0.45;
+      ring.rotation.x += speed * 1.4;
+      ring.rotation.y += speed * 0.8;
+
+      emblemGroup.position.y += (mouseY * -0.6 - emblemGroup.position.y) * 0.05;
+      particles.rotation.y += warpActive ? 0.015 : 0.002;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
